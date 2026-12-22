@@ -1,11 +1,12 @@
-"""Convert an NU course catalog PDF into catalog.json with automatic term metadata."""
-from datetime import date
+import io
 import json
-import re
-import sys
 from pathlib import Path
+
+from flask import Flask, render_template, request, send_file
+
 import planner
 
+app = Flask(__name__)
 
 def detect_term(filename: str) -> tuple[str, str]:
     m = re.search(r"(Spring|Summer|Fall)\s*(20\d{2})", filename, re.I)
