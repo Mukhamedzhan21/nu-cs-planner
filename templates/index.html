@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NU BSc Computer Science — Spring 2027 Course Planner</title>
+  <style>
+    :root {
+      --navy: #1b365d;
+      --navy-dark: #132744;
+      --accent: #2b6cb0;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1a202c;
+      --muted: #4a5568;
+      --border: #d8e0ea;
+      --danger-bg: #fff5f5;
+      --danger: #c53030;
+      --ok-bg: #edf7ed;
+      --ok: #22543d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--navy-dark));
+      color: #fff;
+      padding: 28px 20px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 18px; }
+    header h1 { margin: 0 0 6px; font-size: 1.65rem; }
+    header p { margin: 0; color: #d6e3f3; font-size: 0.95rem; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin: 20px 0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    h2 { margin: 0 0 14px; font-size: 1.15rem; color: var(--navy); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 5px; color: var(--muted); }
+    input[type="text"], input[type="number"], select, textarea, input[type="file"] {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+    textarea { min-height: 80px; resize: vertical; font-family: inherit; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.9rem; }
+    .check-row input { width: auto; }
+    .privacy {
+      margin-top: 12px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      background: #f8fafc;
+      border-left: 3px solid var(--accent);
+      padding: 8px 12px;
+      border-radius: 4px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 7px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--navy-dark); }
+    button.secondary { background: #2d3748; }
+    button.outline { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
+    button.outline:hover { background: #eef3fa; }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin: 14px 0;
+      font-size: 0.92rem;
+    }
+    .alert-danger { background: var(--danger-bg); border: 1px solid #feb2b2; color: var(--danger); }
+
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fafbfd;
+    }
+    .stat .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+    .stat .val { font-size: 1.25rem; font-weight: 700; color: var(--navy); margin: 3px 0; }
+    .stat .sub { font-size: 0.8rem; color: var(--muted); word-break: break-word; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--navy); color: #fff; font-weight: 600; position: sticky; top: 0; }
+    tr:nth-child(even) td { background: #f9fbfd; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .p1 { background: #dcfce7; color: #166534; }
+    .p2 { background: #dbeafe; color: #1e40af; }
+    .p3 { background: #fef3c7; color: #92400e; }
+    .p4 { background: #ede9fe; color: #5b21b6; }
+    .pgen { background: #e2e8f0; color: #334155; }
+    .coreq { display: block; margin-top: 3px; font-size: 0.8rem; color: var(--muted); font-style: italic; }
+    details { margin-top: 12px; }
+    summary { cursor: pointer; font-weight: 600; color: var(--navy); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { background: #edf2f7; padding: 3px 8px; border-radius: 5px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>BSc Computer Science — Spring 2027 Course Planner</h1>
+      <p>Nazarbayev University (SCAI) • 240 ECTS Degree Audit, Prerequisite Checker &amp; Registration Priority Sorter ({{ catalog_count }} catalog courses loaded)</p>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if error %}
+      <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    <form class="card" method="POST" enctype="multipart/form-data">
+      <h2>1. Your Student Profile</h2>
+      <div class="grid">
+        <div>
+          <label for="year">Year of Study</label>
+          <select id="year" name="year">
+            {% for y in range(1, 7) %}
+              <option value="{{ y }}" {% if form.year == y %}selected{% endif %}>Year {{ y }} UG</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="kll_level">Kazakh Placement Level</label>
+          <select id="kll_level" name="kll_level">
+            <option value="" {% if not form.kll_level %}selected{% endif %}>Default (any 2 KAZ courses)</option>
+            <option value="A2" {% if form.kll_level == 'A2' %}selected{% endif %}>A2 Basic (KAZ 150, 201, 202)</option>
+            <option value="B1.2" {% if form.kll_level == 'B1.2' %}selected{% endif %}>B1.2 Intermediate (KAZ 201, 202)</option>
+            <option value="B2.2" {% if form.kll_level == 'B2.2' %}selected{% endif %}>B2.2 Upper-Int. (KAZ 202 + 211/212/3XX)</option>
+            <option value="C1.1" {% if form.kll_level == 'C1.1' %}selected{% endif %}>C1.1 Advanced (Two KAZ 3XX/4XX)</option>
+            <option value="KFL" {% if form.kll_level == 'KFL' %}selected{% endif %}>KFL (KFL 101, 102, 201)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="ielts">IELTS Score (optional)</label>
+          <input type="text" id="ielts" name="ielts" placeholder="e.g. 7.0" value="{{ form.ielts }}" />
+        </div>
+
+        <div>
+          <label for="filter_mode">Show Courses</label>
+          <select id="filter_mode" name="filter_mode">
+            <option value="degree" {% if form.filter_mode == 'degree' %}selected{% endif %}>CS Degree Requirements Only</option>
+            <option value="all" {% if form.filter_mode == 'all' %}selected{% endif %}>All Eligible (incl. Open Electives)</option>
+            <option value="dept" {% if form.filter_mode == 'dept' %}selected{% endif %}>Filter by Department Code</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="dept_filter">Department Code (if selected)</label>
+          <input type="text" id="dept_filter" name="dept_filter" placeholder="e.g. CSCI, MATH, PHYS" value="{{ form.dept_filter }}" />
+        </div>
+      </div>
+
+      <div class="check-row">
+        <input type="checkbox" id="pending_grad" name="pending_grad" {% if form.pending_grad %}checked{% endif %} />
+        <label for="pending_grad" style="margin:0; font-weight:500;">Marked as "pending graduation" (Year 4+)</label>
+      </div>
+
+      <h2 style="margin-top:22px;">2. Your Completed Courses</h2>
+      <div class="grid">
+        <div>
+          <label for="transcript_pdf">Upload Unofficial Transcript PDF (Recommended)</label>
+          <input type="file" id="transcript_pdf" name="transcript_pdf" accept=".pdf" />
+        </div>
+        <div>
+          <label for="manual_courses">Add Extra Courses Manually (optional)</label>
+          <input type="text" id="manual_courses" name="manual_courses" placeholder="e.g. MATH 161:C, CSCI 151:B+" value="{{ form.manual_courses }}" />
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label for="pasted_text">Or Paste Transcript Text from MyRegistrar (optional)</label>
+        <textarea id="pasted_text" name="pasted_text" placeholder="Paste rows from your transcript here if you don't have the PDF...">{{ form.pasted_text }}</textarea>
+      </div>
+
+      <div class="check-row">
+        <input type="checkbox" id="include_ip" name="include_ip" {% if form.include_ip %}checked{% endif %} />
+        <label for="include_ip" style="margin:0; font-weight:500;">Count current in-progress (IP) courses as expected passes</label>
+      </div>
+
+      <div class="privacy">
+        Privacy: Your transcript PDF is processed strictly in memory for this request and is never saved or stored on the server.
+      </div>
+
+      <div class="actions">
+        <button type="submit">Generate Degree Audit &amp; Course Plan</button>
+      </div>
+    </form>
+
+    {% if result %}
+      <section class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <h2 style="margin:0;">Degree Audit Summary (240 ECTS)</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <form method="POST" action="/export-pdf" style="margin:0;">
+              <input type="hidden" name="payload" value="{{ result.export_payload }}" />
+              <button type="submit">Download PDF Report</button>
+            </form>
+            <form method="POST" action="/export-csv" style="margin:0;">
+              <input type="hidden" name="payload" value="{{ result.export_payload }}" />
+              <button type="submit" class="outline">Download CSV</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="audit-grid">
+          {% if result.audit.est_gpa is not none %}
+          <div class="stat">
+            <div class="label">Estimated GPA</div>
+            <div class="val">{{ "%.2f"|format(result.audit.est_gpa) }} / 4.00</div>
+            <div class="sub">From graded courses</div>
+          </div>
+          {% endif %}
+          <div class="stat">
+            <div class="label">Required Core</div>
+            <div class="val">{{ result.audit.core_done|length }} / {{ result.audit.core_total }}</div>
+            <div class="sub">{{ result.audit.core_missing|length }} remaining</div>
+          </div>
+          <div class="stat">
+            <div class="label">200-Level WCS</div>
+            <div class="val">{{ result.audit.wcs2_done|length }} / 1</div>
+            <div class="sub">{{ result.audit.wcs2_done|join(', ') or 'Remaining' }}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Kazakh Core</div>
+            <div class="val">{{ result.audit.kaz_done|length }} / {{ result.audit.kaz_total }}</div>
+            <div class="sub">{{ result.audit.kaz_needed_desc|join(', ') or 'Completed' }}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Technical Electives</div>
+            <div class="val">{{ result.audit.tech_done|length }} / 4</div>
+            <div class="sub">{{ result.audit.tech_done|join(', ') or 'None yet' }}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Natural Science</div>
+            <div class="val">{{ result.audit.natsci_done|length }} / 2</div>
+            <div class="sub">{{ result.audit.natsci_done|join(', ') or 'None yet' }}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Social Science</div>
+            <div class="val">{{ result.audit.socsci_done|length }} / 1</div>
+            <div class="sub">{{ result.audit.socsci_done|join(', ') or 'Remaining' }}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Open Elective</div>
+            <div class="val">{{ result.audit.open_done|length }} / 1</div>
+            <div class="sub">{{ result.audit.open_done|join(', ') or 'Remaining' }}</div>
+          </div>
+        </div>
+
+        {% if result.audit.core_retake %}
+          <div class="alert alert-danger">
+            <strong>Core Courses Below Handbook Minimum Grade (Retake Required):</strong>
+            <ul style="margin:6px 0 0; padding-left:18px;">
+              {% for code, title, g, min_g, yr in result.audit.core_retake %}
+                <li><strong>{{ code }}</strong> ({{ title }}) — Got {{ g }}, needs {{ min_g }}+</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        {% if result.detected_list %}
+          <details>
+            <summary>Detected Passed Courses ({{ result.detected_list|length }})</summary>
+            <div class="chips">
+              {% for item in result.detected_list %}
+                <span class="chip">{{ item }}</span>
+              {% endfor %}
+            </div>
+          </details>
+        {% endif %}
+
+        {% if result.audit.core_missing %}
+          <details>
+            <summary>Remaining Required Core Courses ({{ result.audit.core_missing|length }})</summary>
+            <div class="table-wrap" style="margin-top:8px;">
+              <table>
+                <thead><tr><th>Year / Term</th><th>Course</th><th>Title</th><th>Min Grade</th><th>ECTS</th></tr></thead>
+                <tbody>
+                  {% for code, title, min_g, ects, yr, term in result.audit.core_missing %}
+                    <tr><td>Yr {{ yr }} ({{ term }})</td><td><strong>{{ code }}</strong></td><td>{{ title }}</td><td>{{ min_g }}</td><td>{{ ects }}</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>Eligible Spring 2027 Courses — Sorted by Priority &amp; Degree Role ({{ result.eligible_rows|length }} found)</h2>
+        {% if result.eligible_rows %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Priority</th>
+                  <th>Degree Role</th>
+                  <th>Course</th>
+                  <th>Title &amp; CoRequisites</th>
+                  <th>ECTS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for rank, role_tag, priority, c in result.eligible_rows %}
+                  <tr>
+                    <td>
+                      <span class="badge {% if '1st' in priority %}p1{% elif '2nd' in priority %}p2{% elif '3rd' in priority %}p3{% elif '4th' in priority %}p4{% else %}pgen{% endif %}">
+                        {{ priority }}
+                      </span>
+                    </td>
+                    <td>{{ role_tag }}</td>
+                    <td><strong>{{ c.abbr }}</strong></td>
+                    <td>
+                      {{ c.title }}
+                      {% if c.coreq %}
+                        <span class="coreq">CoReq: {{ c.coreq }}</span>
+                      {% endif %}
+                    </td>
+                    <td>{{ c.cr_ects }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p>No eligible courses matched your filters.</p>
+        {% endif %}
+
+        {% if result.locked_core %}
+          <details>
+            <summary>Locked CS Core / Technical Electives — Missing Prerequisites ({{ result.locked_core|length }})</summary>
+            <div class="table-wrap" style="margin-top:8px;">
+              <table>
+                <thead><tr><th>Degree Role</th><th>Course</th><th>Title</th><th>Missing Prerequisite</th></tr></thead>
+                <tbody>
+                  {% for role_tag, priority, c in result.locked_core %}
+                    <tr><td>{{ role_tag }}</td><td><strong>{{ c.abbr }}</strong></td><td>{{ c.title }}</td><td>{{ c.prereq }}</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        {% endif %}
+      </section>
+    {% endif %}
+  </main>
+</body>
+</html>

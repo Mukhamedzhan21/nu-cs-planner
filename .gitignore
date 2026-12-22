@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+student_transcript.pdf
+*transcript*.pdf
+*.csv
+spring27_CS_*_plan.pdf
