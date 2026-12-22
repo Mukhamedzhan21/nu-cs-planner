@@ -5,4 +5,4 @@ venv/
 student_transcript.pdf
 *transcript*.pdf
 *.csv
-spring27_CS_*_plan.pdf
+*_CS_*_plan.pdf

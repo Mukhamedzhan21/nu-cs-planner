@@ -13,7 +13,8 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 DEFAULT_CATALOG_PDF = "Course Requirements and Registration Priorities- (Undergraduate), Spring 2027.pdf"
-DEFAULT_CATALOG_JSON = "courses_spring27.json"
+DEFAULT_CATALOG_JSON = "catalog.json"
+LEGACY_CATALOG_JSON = "courses_spring27.json"
 
 SCHOOL_CODES = {"gsb", "scai", "ssh", "soe", "som"}
 
@@ -171,7 +172,7 @@ def normalize_rule_text(text: str) -> str:
 
 
 def parse_catalog_pdf(pdf_source) -> list[dict]:
-    """Extract all course rows from the Spring 2027 catalog PDF (path or file-like object)."""
+    """Extract all course rows from an NU catalog PDF (path or file-like object)."""
     courses = []
     with pdfplumber.open(pdf_source) as pdf:
         for page in pdf.pages:
@@ -216,16 +217,31 @@ def parse_catalog_pdf(pdf_source) -> list[dict]:
     return courses
 
 
-def load_catalog(base_dir: Path | None = None) -> list[dict]:
-    """Load pre-parsed JSON catalog (fast) or fall back to parsing the PDF."""
+def load_catalog(base_dir: Path | None = None) -> dict:
+    """Load catalog metadata and courses from catalog.json (with legacy fallback)."""
     root = base_dir or Path(__file__).resolve().parent
     json_path = root / DEFAULT_CATALOG_JSON
     if json_path.is_file():
-        return json.loads(json_path.read_text(encoding="utf-8"))
+        data = json.loads(json_path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and "courses" in data:
+            return {
+                "term": data.get("term", "Current Term"),
+                "slug": data.get("slug", "current"),
+                "updated_at": data.get("updated_at", ""),
+                "courses": data["courses"],
+            }
+        return {"term": "Spring 2027", "slug": "spring27", "updated_at": "", "courses": data}
+
+    legacy_path = root / LEGACY_CATALOG_JSON
+    if legacy_path.is_file():
+        courses = json.loads(legacy_path.read_text(encoding="utf-8"))
+        return {"term": "Spring 2027", "slug": "spring27", "updated_at": "", "courses": courses}
+
     pdf_path = root / DEFAULT_CATALOG_PDF
     if pdf_path.is_file():
-        return parse_catalog_pdf(pdf_path)
-    return []
+        return {"term": "Spring 2027", "slug": "spring27", "updated_at": "", "courses": parse_catalog_pdf(pdf_path)}
+
+    return {"term": "Current Term", "slug": "current", "updated_at": "", "courses": []}
 
 
 def record_grade(passed: dict[str, str | None], code_str: str, grade: str, include_in_progress: bool) -> None:
@@ -833,7 +849,12 @@ def export_csv_bytes(rows: list[tuple[int, str, str, dict]]) -> io.BytesIO:
     return out
 
 
-def export_pdf_bytes(rows: list[tuple[int, str, str, dict]], audit: dict, year: int) -> io.BytesIO:
+def export_pdf_bytes(
+    rows: list[tuple[int, str, str, dict]],
+    audit: dict,
+    year: int,
+    term: str = "Current Term",
+) -> io.BytesIO:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
         buf,
@@ -864,7 +885,7 @@ def export_pdf_bytes(rows: list[tuple[int, str, str, dict]], audit: dict, year: 
     gpa_txt = f" | Estimated GPA: {audit['est_gpa']:.2f} / 4.00" if audit["est_gpa"] is not None else ""
     banner = Table(
         [
-            [Paragraph("BSc Computer Science — Spring 2027 Course Plan", title_style)],
+            [Paragraph(f"BSc Computer Science — {escape(term)} Course Plan", title_style)],
             [Paragraph(f"Year {year} Undergraduate (SCAI) | {len(rows)} Eligible Courses{gpa_txt}", subtitle_style)],
         ],
         colWidths=[182 * mm],
@@ -924,7 +945,7 @@ def export_pdf_bytes(rows: list[tuple[int, str, str, dict]], audit: dict, year: 
         story.append(warn_box)
 
     story.append(Spacer(1, 4 * mm))
-    story.append(Paragraph("Eligible Spring 2027 Courses (Sorted by Priority & Degree Role)", section_style))
+    story.append(Paragraph(f"Eligible {escape(term)} Courses (Sorted by Priority & Degree Role)", section_style))
 
     table_data = [[
         Paragraph("Priority", hdr_style),

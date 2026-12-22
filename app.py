@@ -1,188 +1,65 @@
-import io
+"""Convert an NU course catalog PDF into catalog.json with automatic term metadata."""
+from datetime import date
 import json
+import re
+import sys
 from pathlib import Path
-
-from flask import Flask, render_template, request, send_file
-
 import planner
 
-app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB max upload
 
-BASE_DIR = Path(__file__).resolve().parent
-COURSES = planner.load_catalog(BASE_DIR)
-
-
-def get_courses() -> list[dict]:
-    global COURSES
-    if not COURSES:
-        COURSES = planner.load_catalog(BASE_DIR)
-    return COURSES
+def detect_term(filename: str) -> tuple[str, str]:
+    m = re.search(r"(Spring|Summer|Fall)\s*(20\d{2})", filename, re.I)
+    if m:
+        season = m.group(1).title()
+        year = m.group(2)
+        return f"{season} {year}", f"{season.lower()}{year[-2:]}"
+    term = input("Enter semester name (e.g., Fall 2027): ").strip()
+    slug = re.sub(r"[^a-z0-9]+", "", term.lower()) or "current"
+    return term, slug
 
 
-@app.route("/", methods=["GET", "POST"])
-def index():
-    courses = get_courses()
-    catalog_missing = len(courses) == 0
-    error = None
-    result = None
+def find_catalog_pdf(folder: Path) -> Path | None:
+    if len(sys.argv) > 1:
+        p = Path(sys.argv[1])
+        return p if p.is_file() else None
+    candidates = [
+        p for p in folder.glob("*.pdf")
+        if "transcript" not in p.name.lower() and not p.name.endswith("_plan.pdf")
+    ]
+    if not candidates:
+        return None
+    season_matches = [
+        p for p in candidates if re.search(r"(Spring|Summer|Fall)\s*(20\d{2})", p.name, re.I)
+    ]
+    pool = season_matches if season_matches else candidates
+    return max(pool, key=lambda p: p.stat().st_mtime)
 
-    form_state = {
-        "year": 2,
-        "pending_grad": False,
-        "kll_level": "",
-        "ielts": "",
-        "include_ip": False,
-        "filter_mode": "degree",
-        "dept_filter": "",
-        "pasted_text": "",
-        "manual_courses": "",
+
+def main():
+    folder = Path(__file__).resolve().parent
+    pdf_path = find_catalog_pdf(folder)
+    if not pdf_path:
+        print("No catalog PDF found in this folder.")
+        print("Usage: py -3.12 build_catalog.py <path_to_catalog_pdf>")
+        sys.exit(1)
+
+    term, slug = detect_term(pdf_path.name)
+    print(f"Parsing '{pdf_path.name}' as {term}...")
+    courses = planner.parse_catalog_pdf(pdf_path)
+    if not courses:
+        print("Warning: 0 courses were parsed. catalog.json was not written.")
+        sys.exit(1)
+
+    payload = {
+        "term": term,
+        "slug": slug,
+        "updated_at": date.today().isoformat(),
+        "courses": courses,
     }
-
-    if request.method == "POST":
-        try:
-            year = max(1, min(6, int(request.form.get("year", "2"))))
-        except ValueError:
-            year = 2
-        pending_grad = request.form.get("pending_grad") == "on"
-        kll_level = request.form.get("kll_level", "").strip() or None
-        ielts_raw = request.form.get("ielts", "").strip()
-        ielts = None
-        if ielts_raw:
-            try:
-                ielts = float(ielts_raw)
-            except ValueError:
-                error = "Invalid IELTS score — ignored."
-
-        include_ip = request.form.get("include_ip") == "on"
-        filter_mode = request.form.get("filter_mode", "degree")
-        dept_filter = request.form.get("dept_filter", "").strip().upper()
-        pasted_text = request.form.get("pasted_text", "")
-        manual_courses = request.form.get("manual_courses", "")
-
-        form_state.update({
-            "year": year,
-            "pending_grad": pending_grad,
-            "kll_level": kll_level or "",
-            "ielts": ielts_raw,
-            "include_ip": include_ip,
-            "filter_mode": filter_mode,
-            "dept_filter": dept_filter,
-            "pasted_text": pasted_text,
-            "manual_courses": manual_courses,
-        })
-
-        if catalog_missing:
-            error = "Spring 2027 course catalog is missing. Run build_catalog.py to generate courses_spring27.json."
-        else:
-            passed: dict[str, str | None] = {}
-
-            # 1. Uploaded transcript PDF (processed strictly in memory)
-            uploaded = request.files.get("transcript_pdf")
-            if uploaded and uploaded.filename:
-                try:
-                    pdf_bytes = io.BytesIO(uploaded.read())
-                    passed.update(planner.parse_transcript_pdf(pdf_bytes, include_in_progress=include_ip))
-                except Exception as exc:
-                    error = f"Could not read transcript PDF: {exc}"
-
-            # 2. Pasted transcript text
-            if pasted_text.strip():
-                text_passed = planner.parse_transcript_lines(pasted_text.splitlines(), include_in_progress=include_ip)
-                for code, grade in text_passed.items():
-                    if code not in passed:
-                        passed[code] = grade
-
-            # 3. Manual course additions
-            if manual_courses.strip():
-                planner.parse_manual_courses(manual_courses, passed)
-
-            audit, eligible_rows, locked_core = planner.plan_courses(
-                courses=courses,
-                passed=passed,
-                year=year,
-                pending_grad=pending_grad,
-                kll_level=kll_level,
-                ielts=ielts,
-                filter_mode=filter_mode,
-                dept_filter=dept_filter,
-            )
-
-            detected_list = [
-                f"{c} ({g or 'IP/Pass'})"
-                for c, g in sorted(passed.items())
-                if "/" not in c
-            ]
-
-            # Stateless payload for PDF / CSV downloads on Vercel
-            export_payload = json.dumps({
-                "passed": passed,
-                "year": year,
-                "pending_grad": pending_grad,
-                "kll_level": kll_level,
-                "ielts": ielts,
-                "filter_mode": filter_mode,
-                "dept_filter": dept_filter,
-            })
-
-            result = {
-                "audit": audit,
-                "eligible_rows": eligible_rows,
-                "locked_core": locked_core,
-                "detected_list": detected_list,
-                "export_payload": export_payload,
-            }
-
-    return render_template(
-        "index.html",
-        catalog_count=len(courses),
-        catalog_missing=catalog_missing,
-        error=error,
-        form=form_state,
-        result=result,
-    )
-
-
-def _recompute_from_payload():
-    payload = json.loads(request.form.get("payload", "{}"))
-    courses = get_courses()
-    year = int(payload.get("year", 2))
-    audit, eligible_rows, _ = planner.plan_courses(
-        courses=courses,
-        passed=payload.get("passed", {}),
-        year=year,
-        pending_grad=bool(payload.get("pending_grad", False)),
-        kll_level=payload.get("kll_level"),
-        ielts=payload.get("ielts"),
-        filter_mode=payload.get("filter_mode", "degree"),
-        dept_filter=payload.get("dept_filter", ""),
-    )
-    return audit, eligible_rows, year
-
-
-@app.route("/export-pdf", methods=["POST"])
-def export_pdf():
-    audit, eligible_rows, year = _recompute_from_payload()
-    pdf_buf = planner.export_pdf_bytes(eligible_rows, audit, year)
-    return send_file(
-        pdf_buf,
-        mimetype="application/pdf",
-        as_attachment=True,
-        download_name=f"spring27_CS_year{year}_plan.pdf",
-    )
-
-
-@app.route("/export-csv", methods=["POST"])
-def export_csv():
-    _, eligible_rows, year = _recompute_from_payload()
-    csv_buf = planner.export_csv_bytes(eligible_rows)
-    return send_file(
-        csv_buf,
-        mimetype="text/csv; charset=utf-8",
-        as_attachment=True,
-        download_name=f"spring27_CS_year{year}_plan.csv",
-    )
+    out_path = folder / planner.DEFAULT_CATALOG_JSON
+    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Done! Saved {len(courses)} courses for {term} to {out_path.name}.")
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    main()

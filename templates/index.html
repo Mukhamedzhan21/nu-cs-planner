@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NU BSc Computer Science — Spring 2027 Course Planner</title>
+  <title>NU BSc Computer Science — {{ term }} Course Planner</title>
   <style>
     :root {
       --navy: #1b365d;
@@ -139,8 +139,8 @@
 <body>
   <header>
     <div class="container">
-      <h1>BSc Computer Science — Spring 2027 Course Planner</h1>
-      <p>Nazarbayev University (SCAI) • 240 ECTS Degree Audit, Prerequisite Checker &amp; Registration Priority Sorter ({{ catalog_count }} catalog courses loaded)</p>
+      <h1>BSc Computer Science — {{ term }} Course Planner</h1>
+      <p>Nazarbayev University (SCAI) • 240 ECTS Degree Audit, Prerequisite Checker &amp; Registration Priority Sorter ({{ catalog_count }} catalog courses loaded{% if updated_at %} • Updated {{ updated_at }}{% endif %})</p>
     </div>
   </header>
 
@@ -330,7 +330,7 @@
       </section>
 
       <section class="card">
-        <h2>Eligible Spring 2027 Courses — Sorted by Priority &amp; Degree Role ({{ result.eligible_rows|length }} found)</h2>
+        <h2>Eligible {{ term }} Courses — Sorted by Priority &amp; Degree Role ({{ result.eligible_rows|length }} found)</h2>
         {% if result.eligible_rows %}
           <div class="table-wrap">
             <table>
